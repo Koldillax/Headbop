@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Head-Bop Studio</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --card-2: #222631;
+      --accent: #7c5cff;
+      --accent-hover: #9175ff;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2c313f;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Clean Recording Mode */
+    body.clean-mode {
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    body.clean-mode header,
+    body.clean-mode .controls-wrapper {
+      display: none !important;
+    }
+
+    body.clean-mode .stage-container {
+      position: fixed;
+      inset: 0;
+      padding: 16px;
+      background: #ffffff;
+      z-index: 100;
+      height: 100vh;
+      max-height: none;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: rgba(124, 92, 255, 0.2);
+      color: #b4a2ff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Stage / Preview Area */
+    .stage-container {
+      background: #ffffff;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+      height: 44vh;
+      min-height: 260px;
+      max-height: 420px;
+      transition: all 0.2s ease;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      background: #ffffff;
+    }
+
+    /* Countdown Overlay */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      color: #fff;
+      font-size: 96px;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    /* Controls Panel */
+    .controls-wrapper {
+      flex: 1;
+      padding: 14px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 40px;
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-small {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card-2);
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Cards & Inputs */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .upload-box {
+      background: var(--card-2);
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .upload-box.loaded {
+      border-style: solid;
+      border-color: var(--success);
+    }
+
+    .upload-box input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-label {
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+    }
+
+    .upload-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clear-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 10px;
+      padding: 2px 6px;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    /* Sliders */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .control-header span:last-child {
+      color: #b4a2ff;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      background: var(--card-2);
+      border-radius: 4px;
+    }
+
+    /* Pill Selector */
+    .pill-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      flex: 1;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Head-Bop Studio <span class="badge">1–4 People</span></h1>
+    <span id="loopInfoBadge" style="font-size: 12px; color: var(--muted);">4.29s Loop (8 Beats)</span>
+  </header>
+
+  <!-- Canvas Stage -->
+  <div class="stage-container" id="stageContainer">
+    <canvas id="canvas" width="1080" height="1080"></canvas>
+  </div>
+
+  <!-- 3-2-1 Countdown Overlay -->
+  <div class="countdown-overlay" id="countdownOverlay">3</div>
+
+  <!-- Controls -->
+  <div class="controls-wrapper">
+    <div class="action-bar">
+      <button class="btn btn-primary" id="startBtn">Start Clean Loop (3s Delay)</button>
+      <button class="btn btn-secondary" id="previewLoopBtn" title="Test loop without hiding UI">Loop Test</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="layers">1. Layers</button>
+      <button class="tab-btn" data-tab="heads">2. Heads (1–4)</button>
+      <button class="tab-btn" data-tab="motion">3. Beat &amp; Shake</button>
+    </div>
+
+    <!-- TAB 1: LAYERS -->
+    <div class="tab-panel active" id="tab-layers">
+      <div class="card">
+        <div class="card-title">
+          <span>Number of People</span>
+        </div>
+        <div class="pill-group" id="personCountGroup">
+          <button class="pill" data-count="1">1 Person</button>
+          <button class="pill" data-count="2">2 People</button>
+          <button class="pill active" data-count="3">3 People</button>
+          <button class="pill" data-count="4">4 People</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Base Layers (Full Canvas PNGs)</span>
+        </div>
+        <div class="upload-grid">
+          <div class="upload-box" id="box-bg">
+            <span class="upload-label">Background</span>
+            <span class="upload-sub" id="sub-bg">Tap to upload</span>
+            <input type="file" accept="image/*" data-layer="bg" />
+          </div>
+          <div class="upload-box" id="box-bodies">
+            <span class="upload-label">Bodies (Combined)</span>
+            <span class="upload-sub" id="sub-bodies">Tap to upload</span>
+            <input type="file" accept="image/*" data-layer="bodies" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Individual Head Cutouts</span>
+        </div>
+        <div class="upload-grid" id="headUploadGrid"></div>
+        <p class="hint">Tip: Export all layers at the exact same canvas size so heads snap right onto the bodies automatically.</p>
+      </div>
+    </div>
+
+    <!-- TAB 2: HEADS -->
+    <div class="tab-panel" id="tab-heads">
+      <div class="card">
+        <div class="card-title">
+          <span>Select Person to Customize</span>
+        </div>
+        <div class="pill-group" id="headSelectGroup"></div>
+        <div class="toggle-row">
+          <label for="showPivotGuides">Show Neck Pivot Dot</label>
+          <input type="checkbox" id="showPivotGuides" checked />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="editingHeadTitle">Person 1 Settings</span>
+          <button class="btn-small" id="copyToAllBtn">Copy Motion to All</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Downward Tilt Angle</span>
+            <span id="val-tilt">10°</span>
+          </div>
+          <input type="range" id="ctrl-tilt" min="-25" max="35" step="1" value="10" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Head Bop Drop (Bounce)</span>
+            <span id="val-bounce">14 px</span>
+          </div>
+          <input type="range" id="ctrl-bounce" min="0" max="60" step="1" value="14" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Neck Pivot X (Left / Right)</span>
+            <span id="val-pivotX">50%</span>
+          </div>
+          <input type="range" id="ctrl-pivotX" min="5" max="95" step="0.5" value="50" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Neck Pivot Y (Up / Down)</span>
+            <span id="val-pivotY">62%</span>
+          </div>
+          <input type="range" id="ctrl-pivotY" min="10" max="95" step="0.5" value="62" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Position Offset X</span>
+            <span id="val-offsetX">0 px</span>
+          </div>
+          <input type="range" id="ctrl-offsetX" min="-150" max="150" step="1" value="0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Position Offset Y</span>
+            <span id="val-offsetY">0 px</span>
+          </div>
+          <input type="range" id="ctrl-offsetY" min="-150" max="150" step="1" value="0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Head Scale</span>
+            <span id="val-scale">100%</span>
+          </div>
+          <input type="range" id="ctrl-scale" min="60" max="140" step="1" value="100" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Beat Delay (0 = Unison)</span>
+            <span id="val-phase">0.00</span>
+          </div>
+          <input type="range" id="ctrl-phase" min="0" max="0.75" step="0.05" value="0" />
+        </div>
+
+        <button class="btn btn-secondary" id="resetHeadBtn">Reset This Head</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: BEAT & SHAKE -->
+    <div class="tab-panel" id="tab-motion">
+      <div class="card">
+        <div class="card-title">
+          <span>Tempo &amp; Seamless Loop</span>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Phonk Tempo (BPM)</span>
+            <span id="val-bpm">112 BPM</span>
+          </div>
+          <input type="range" id="ctrl-bpm" min="70" max="180" step="1" value="112" />
+        </div>
+
+        <p class="hint" id="loopCalculationText">
+          At <strong>112 BPM</strong>, the clean recording runs for <strong>4.29s</strong> (exact 8 beats) so your video editor cuts into a seamless loop.
+        </p>
+
+        <div class="toggle-row">
+          <label for="ctrl-countdown">3-Second Recording Countdown</label>
+          <input type="checkbox" id="ctrl-countdown" checked />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>White Outer Margin</span>
+            <span id="val-margin">16 px</span>
+          </div>
+          <input type="range" id="ctrl-margin" min="0" max="60" step="2" value="16" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Camera Shake &amp; Body Groove</span>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Camera Shake Intensity</span>
+            <span id="val-shake">12 px</span>
+          </div>
+          <input type="range" id="ctrl-shake" min="0" max="45" step="1" value="12" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Beat Zoom Punch</span>
+            <span id="val-zoom">3%</span>
+          </div>
+          <input type="range" id="ctrl-zoom" min="0" max="12" step="0.5" value="3" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Body Bounce</span>
+            <span id="val-bodyBounce">5 px</span>
+          </div>
+          <input type="range" id="ctrl-bodyBounce" min="0" max="25" step="1" value="5" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const state = {
+        personCount: 3,
+        selectedHead: 0,
+        bpm: 112,
+        shake: 12,
+        zoomPunch: 3,
+        bodyBounce: 5,
+        margin: 16,
+        useCountdown: true,
+        showPivots: true,
+        isPlaying: false,
+        isCleanMode: false,
+        playStartTime: 0,
+        loopDurationSec: 4.2857,
+        images: {
+          bg: null,
+          bodies: null,
+          heads: [null, null, null, null]
+        },
+        heads: [
+          createDefaultHead(25),
+          createDefaultHead(50),
+          createDefaultHead(75),
+          createDefaultHead(85)
+        ]
+      };
+
+      function createDefaultHead(defaultPivotX = 50) {
+        return {
+          tilt: 10,
+          bounce: 14,
+          pivotX: defaultPivotX,
+          pivotY: 62,
+          offsetX: 0,
+          offsetY: 0,
+          scale: 100,
+          phase: 0
+        };
+      }
+
+      function updateLoopTiming() {
+        const beatSec = 60 / state.bpm;
+        let beats = Math.round(4.5 / beatSec);
+        if (beats < 4) beats = 4;
+        if (beats % 2 !== 0) beats += 1;
+        state.loopDurationSec = beats * beatSec;
+
+        const formatted = state.loopDurationSec.toFixed(2);
+        document.getElementById('loopInfoBadge').textContent = `${formatted}s Loop (${beats} Beats)`;
+        document.getElementById('loopCalculationText').innerHTML =
+          `At <strong>${state.bpm} BPM</strong>, the clean recording runs for <strong>${formatted}s</strong> (exact ${beats} beats) so your video editor cuts into a seamless loop.`;
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('#personCountGroup .pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('#personCountGroup .pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          state.personCount = parseInt(pill.dataset.count, 10);
+          if (state.selectedHead >= state.personCount) {
+            state.selectedHead = 0;
+          }
+          renderHeadUploadSlots();
+          renderHeadSelectPills();
+          syncHeadEditorInputs();
+        });
+      });
+
+      function renderHeadUploadSlots() {
+        const grid = document.getElementById('headUploadGrid');
+        grid.innerHTML = '';
+        for (let i = 0; i < state.personCount; i++) {
+          const loadedImg = state.images.heads[i];
+          const box = document.createElement('div');
+          box.className = `upload-box ${loadedImg ? 'loaded' : ''}`;
+          box.innerHTML = `${loadedImg ? `<button type="button" class="clear-btn" data-clear-head="${i}">✕</button>` : ''}
+            <span class="upload-label">Head ${i + 1}</span>
+            <span class="upload-sub">${loadedImg ? 'Loaded' : 'Tap to upload PNG'}</span>
+            <input type="file" accept="image/*" data-head-idx="${i}" />`;
+          grid.appendChild(box);
+        }
+
+        grid.querySelectorAll('input[type="file"]').forEach(input => {
+          input.addEventListener('change', (e) => {
+            const idx = parseInt(e.target.dataset.headIdx, 10);
+            const file = e.target.files[0];
+            loadImageFile(file, (img) => {
+              state.images.heads[idx] = img;
+              fitCanvasToImage(img);
+              renderHeadUploadSlots();
+            });
+          });
+        });
+
+        grid.querySelectorAll('[data-clear-head]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const idx = parseInt(btn.dataset.clearHead, 10);
+            state.images.heads[idx] = null;
+            renderHeadUploadSlots();
+          });
+        });
+      }
+
+      document.querySelectorAll('input[data-layer]').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const layer = e.target.dataset.layer;
+          const file = e.target.files[0];
+          loadImageFile(file, (img) => {
+            state.images[layer] = img;
+            fitCanvasToImage(img);
+            document.getElementById(`box-${layer}`).classList.add('loaded');
+            document.getElementById(`sub-${layer}`).textContent = file.name;
+          });
+        });
+      });
+
+      function loadImageFile(file, callback) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => callback(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function fitCanvasToImage(img) {
+        const maxDim = 1440;
+        let w = img.naturalWidth || 1080;
+        let h = img.naturalHeight || 1080;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      function renderHeadSelectPills() {
+        const group = document.getElementById('headSelectGroup');
+        group.innerHTML = '';
+        for (let i = 0; i < state.personCount; i++) {
+          const pill = document.createElement('button');
+          pill.className = `pill ${state.selectedHead === i ? 'active' : ''}`;
+          pill.textContent = `Person ${i + 1}`;
+          pill.addEventListener('click', () => {
+            state.selectedHead = i;
+            renderHeadSelectPills();
+            syncHeadEditorInputs();
+          });
+          group.appendChild(pill);
+        }
+      }
+
+      function syncHeadEditorInputs() {
+        const h = state.heads[state.selectedHead];
+        document.getElementById('editingHeadTitle').textContent = `Person ${state.selectedHead + 1} Settings`;
+
+        const fields = [
+          ['tilt', h.tilt, `${h.tilt}°`],
+          ['bounce', h.bounce, `${h.bounce} px`],
+          ['pivotX', h.pivotX, `${h.pivotX}%`],
+          ['pivotY', h.pivotY, `${h.pivotY}%`],
+          ['offsetX', h.offsetX, `${h.offsetX} px`],
+          ['offsetY', h.offsetY, `${h.offsetY} px`],
+          ['scale', h.scale, `${h.scale}%`],
+          ['phase', h.phase, h.phase.toFixed(2)]
+        ];
+
+        fields.forEach(([key, val, label]) => {
+          document.getElementById(`ctrl-${key}`).value = val;
+          document.getElementById(`val-${key}`).textContent = label;
+        });
+      }
+
+      ['tilt', 'bounce', 'pivotX', 'pivotY', 'offsetX', 'offsetY', 'scale', 'phase'].forEach(key => {
+        document.getElementById(`ctrl-${key}`).addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.heads[state.selectedHead][key] = val;
+          syncHeadEditorInputs();
+        });
+      });
+
+      document.getElementById('showPivotGuides').addEventListener('change', (e) => {
+        state.showPivots = e.target.checked;
+      });
+
+      document.getElementById('copyToAllBtn').addEventListener('click', () => {
+        const src = state.heads[state.selectedHead];
+        for (let i = 0; i < 4; i++) {
+          state.heads[i].tilt = src.tilt;
+          state.heads[i].bounce = src.bounce;
+          state.heads[i].scale = src.scale;
+          state.heads[i].phase = src.phase;
+        }
+        const btn = document.getElementById('copyToAllBtn');
+        btn.textContent = 'Copied';
+        setTimeout(() => btn.textContent = 'Copy Motion to All', 1200);
+      });
+
+      document.getElementById('resetHeadBtn').addEventListener('click', () => {
+        const defaultX = Math.round(((state.selectedHead + 1) / (state.personCount + 1)) * 100);
+        state.heads[state.selectedHead] = createDefaultHead(defaultX);
+        syncHeadEditorInputs();
+      });
+
+      document.getElementById('ctrl-bpm').addEventListener('input', (e) => {
+        state.bpm = parseInt(e.target.value, 10);
+        document.getElementById('val-bpm').textContent = `${state.bpm} BPM`;
+        updateLoopTiming();
+      });
+
+      document.getElementById('ctrl-shake').addEventListener('input', (e) => {
+        state.shake = parseFloat(e.target.value);
+        document.getElementById('val-shake').textContent = `${state.shake} px`;
+      });
+
+      document.getElementById('ctrl-zoom').addEventListener('input', (e) => {
+        state.zoomPunch = parseFloat(e.target.value);
+        document.getElementById('val-zoom').textContent = `${state.zoomPunch}%`;
+      });
+
+      document.getElementById('ctrl-bodyBounce').addEventListener('input', (e) => {
+        state.bodyBounce = parseFloat(e.target.value);
+        document.getElementById('val-bodyBounce').textContent = `${state.bodyBounce} px`;
+      });
+
+      document.getElementById('ctrl-margin').addEventListener('input', (e) => {
+        state.margin = parseInt(e.target.value, 10);
+        document.getElementById('val-margin').textContent = `${state.margin} px`;
+        document.getElementById('stageContainer').style.padding = `${state.margin}px`;
+      });
+
+      document.getElementById('ctrl-countdown').addEventListener('change', (e) => {
+        state.useCountdown = e.target.checked;
+      });
+
+      let countdownTimer = null;
+
+      function startPlayback(cleanMode) {
+        stopPlayback();
+        state.isCleanMode = cleanMode;
+
+        if (cleanMode) {
+          document.body.classList.add('clean-mode');
+          document.getElementById('stageContainer').style.padding = `${state.margin}px`;
+        }
+
+        if (cleanMode && state.useCountdown) {
+          const overlay = document.getElementById('countdownOverlay');
+          let count = 3;
+          overlay.textContent = count;
+          overlay.classList.add('active');
+
+          countdownTimer = setInterval(() => {
+            count--;
+            if (count > 0) {
+              overlay.textContent = count;
+            } else {
+              clearInterval(countdownTimer);
+              overlay.classList.remove('active');
+              beginLoopClock();
+            }
+          }, 1000);
+        } else {
+          beginLoopClock();
+        }
+      }
+
+      function beginLoopClock() {
+        state.isPlaying = true;
+        state.playStartTime = performance.now();
+      }
+
+      function stopPlayback() {
+        clearInterval(countdownTimer);
+        document.getElementById('countdownOverlay').classList.remove('active');
+        state.isPlaying = false;
+        state.isCleanMode = false;
+        document.body.classList.remove('clean-mode');
+      }
+
+      document.getElementById('startBtn').addEventListener('click', () => startPlayback(true));
+      document.getElementById('previewLoopBtn').addEventListener('click', () => {
+        if (state.isPlaying) {
+          stopPlayback();
+          document.getElementById('previewLoopBtn').textContent = 'Loop Test';
+        } else {
+          startPlayback(false);
+          document.getElementById('previewLoopBtn').textContent = 'Stop';
+        }
+      });
+
+      document.getElementById('stageContainer').addEventListener('click', () => {
+        if (state.isCleanMode) {
+          stopPlayback();
+        }
+      });
+
+      function render(now) {
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        let elapsedSec = 0;
+        let beatProgress = 0;
+        let pulse = 0;
+
+        if (state.isPlaying) {
+          elapsedSec = (now - state.playStartTime) / 1000;
+
+          if (elapsedSec >= state.loopDurationSec) {
+            stopPlayback();
+            document.getElementById('previewLoopBtn').textContent = 'Loop Test';
+            elapsedSec = 0;
+          } else {
+            const beatsPerSec = state.bpm / 60;
+            const totalBeats = elapsedSec * beatsPerSec;
+            beatProgress = totalBeats % 1;
+            pulse = Math.pow(Math.sin(beatProgress * Math.PI), 1.6);
+          }
+        }
+
+        const padScale = 1 + (state.shake / Math.min(W, H)) * 2.4 + (state.zoomPunch / 100) * pulse;
+
+        let shakeX = 0;
+        let shakeY = 0;
+        if (state.isPlaying && state.shake > 0) {
+          const decay = Math.pow(1 - beatProgress, 2.2);
+          const mag = state.shake * decay;
+          shakeX = Math.sin(elapsedSec * 95) * mag;
+          shakeY = Math.cos(elapsedSec * 120) * mag;
+        }
+
+        ctx.save();
+        ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+        ctx.scale(padScale, padScale);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (state.images.bg) {
+          ctx.drawImage(state.images.bg, 0, 0, W, H);
+        } else {
+          drawPlaceholderScene(W, H);
+        }
+
+        const bodyDrop = state.isPlaying ? state.bodyBounce * pulse : 0;
+        if (state.images.bodies) {
+          ctx.drawImage(state.images.bodies, 0, bodyDrop, W, H);
+        }
+
+        for (let i = 0; i < state.personCount; i++) {
+          const headCfg = state.heads[i];
+          const headImg = state.images.heads[i];
+
+          let headPulse = pulse;
+          if (state.isPlaying && headCfg.phase > 0) {
+            const beatsPerSec = state.bpm / 60;
+            const shifted = ((elapsedSec * beatsPerSec) - headCfg.phase + 10) % 1;
+            headPulse = Math.pow(Math.sin(shifted * Math.PI), 1.6);
+          }
+
+          const px = (headCfg.pivotX / 100) * W;
+          const py = (headCfg.pivotY / 100) * H;
+          const dropY = state.isPlaying ? headCfg.bounce * headPulse : 0;
+          const angleRad = state.isPlaying ? ((headCfg.tilt * headPulse) * Math.PI) / 180 : 0;
+          const scale = headCfg.scale / 100;
+
+          if (headImg) {
+            ctx.save();
+            ctx.translate(px + headCfg.offsetX, py + headCfg.offsetY + dropY + bodyDrop * 0.5);
+            ctx.rotate(angleRad);
+            ctx.scale(scale, scale);
+            ctx.translate(-px, -py);
+            ctx.drawImage(headImg, 0, 0, W, H);
+            ctx.restore();
+          }
+
+          if (!state.isCleanMode && state.showPivots) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(px + headCfg.offsetX, py + headCfg.offsetY, i === state.selectedHead ? 9 : 6, 0, Math.PI * 2);
+            ctx.fillStyle = i === state.selectedHead ? '#7c5cff' : 'rgba(255,255,255,0.85)';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#000';
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+        requestAnimationFrame(render);
+      }
+
+      function drawPlaceholderScene(W, H) {
+        ctx.fillStyle = '#f3f4f6';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = `bold ${Math.round(W * 0.032)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload Background, Bodies & Heads Below', W / 2, H / 2 - 12);
+        ctx.font = `${Math.round(W * 0.022)}px sans-serif`;
+        ctx.fillText('Supports 1–4 people • Auto-snaps to 112 BPM seamless loop', W / 2, H / 2 + 24);
+      }
+
+      updateLoopTiming();
+      renderHeadUploadSlots();
+      renderHeadSelectPills();
+      syncHeadEditorInputs();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
