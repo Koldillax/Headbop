@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Head-Bop Studio Pro</title>
+<style>
+  :root {
+    --bg: #0f1014;
+    --panel: #181a20;
+    --panel-alt: #21242c;
+    --border: #2e323d;
+    --text: #f1f3f7;
+    --muted: #9aa1b2;
+    --accent: #ff3b5c;
+    --accent-hover: #ff5470;
+    --blue: #3b82f6;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  /* Left / Main Preview Stage */
+  .stage-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at center, #1b1e26 0%, #0d0e12 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .top-status-bar {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .badge {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge span.highlight { color: var(--accent); }
+  .canvas-wrapper {
+    position: relative;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+    max-width: 100%;
+    max-height: calc(100vh - 150px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 150px);
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; touch-action: none; }
+  canvas { touch-action: none; }
+  .upload-row .remove-image { border:0;background:transparent;color:#fca5a5;cursor:pointer;font-size:12px;padding:4px 6px; }
+  .quick-tools { position:absolute; top:62px; left:20px; display:flex; gap:6px; z-index:10; flex-wrap:wrap; max-width:calc(100% - 40px); }
+  .quick-tools .btn { padding:7px 10px;font-size:12px; }
+  .mini-note { font-size:11px;color:var(--muted); }
+  .btn.active-tool { border-color:var(--accent);color:#fff;background:rgba(255,59,92,.18); }
+  .canvas-wrapper { touch-action:none; }
+  .layer-status { color:var(--green);font-size:11px; }
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 96px;
+    font-weight: 800;
+    color: #fff;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .bottom-actions {
+    position: absolute;
+    bottom: 16px;
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+  }
+  .btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover:not(:disabled) { background: var(--panel-alt); border-color: #4b5263; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: #ef4444;
+  }
+
+  /* Right Sidebar Controls */
+  .sidebar {
+    width: 410px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .sidebar-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title-row h1 { font-size: 17px; font-weight: 700; }
+  .save-indicator {
+    font-size: 11px;
+    color: var(--green);
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+  .history-toolbar {
+    display: flex;
+    gap: 6px;
+  }
+  .history-toolbar .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .history-toolbar .btn-danger { margin-left: auto; }
+
+  /* Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: #14161b;
+  }
+  .tab-btn {
+    padding: 10px 4px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+    background: var(--panel);
+  }
+
+  /* Scrollable Panel Content */
+  .tab-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .tab-content.active { display: flex; }
+
+  .section-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .helper-text {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Character Count Selector */
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .num-btn {
+    padding: 8px 0;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .num-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Upload Buttons */
+  .upload-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: var(--panel);
+    border: 1px dashed #444b5c;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .upload-row label {
+    cursor: pointer;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .upload-row input[type="file"] { display: none; }
+  .upload-status { font-size: 11px; color: var(--muted); max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Sliders */
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .control-val {
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Checkboxes & Selects */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+  select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .row-split {
+    display: flex;
+    gap: 8px;
+  }
+  .row-split .btn { flex: 1; justify-content: center; font-size: 12px; padding: 8px; }
+
+  @media (max-width: 860px) {
+    body { flex-direction: column; height: auto; overflow: auto; }
+    .stage-area { min-height: 55vh; }
+    .sidebar { width: 100%; height: auto; border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Main Stage -->
+  <div class="stage-area">
+    <div class="top-status-bar">
+      <div class="badge">Head-Bop Studio Pro &bull; <span id="badge-people">3 People</span></div>
+      <div class="badge"><span class="highlight" id="badge-loop">4.29s Loop (8 Beats)</span> &bull; <span id="badge-bpm">112 BPM</span></div>
+    </div>
+
+    <div class="quick-tools">
+      <button class="btn" id="btnFit">Fit / Center</button>
+      <button class="btn" id="btnAlign">Align Heads</button>
+      <button class="btn" id="btnDistribute">Distribute</button>
+      <button class="btn" id="btnToggleGuides">Guides: Off</button>
+    </div>
+    <div class="canvas-wrapper">
+      <canvas id="studioCanvas" width="720" height="720"></canvas>
+      <div class="countdown-overlay" id="countdownOverlay">3</div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="btn btn-primary" id="btnRecord">Start Clean Loop (3s Delay)</button>
+      <button class="btn" id="btnTogglePlay">Pause Loop</button>
+    </div>
+  </div>
+
+  <!-- Right Controls Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="title-row">
+        <h1>Head-Bop Studio</h1>
+        <span class="save-indicator" id="saveStatus">Auto-Saved</span>
+      </div>
+      <!-- Back (Undo), Forward (Redo), Reset -->
+      <div class="history-toolbar">
+        <button class="btn" id="btnUndo" title="Back / Undo (Ctrl+Z)" disabled>&#8630; Back</button>
+        <button class="btn" id="btnRedo" title="Forward / Redo (Ctrl+Y)" disabled>&#8631; Forward</button>
+        <button class="btn btn-danger" id="btnReset" title="Reset All Settings">Reset All</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-cast">1. Cast</button>
+      <button class="tab-btn" data-tab="tab-heads">2. Heads</button>
+      <button class="tab-btn" data-tab="tab-body">3. Body &amp; Feel</button>
+      <button class="tab-btn" data-tab="tab-beat">4. Beat &amp; FX</button>
+    </div>
+
+    <!-- TAB 1: CAST -->
+    <div class="tab-content active" id="tab-cast">
+      <div class="section-card">
+        <div class="section-title">Number of Characters (1–8)</div>
+        <div class="num-grid" id="charCountGrid"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Base Layers (Full Canvas PNGs)</div>
+        <div class="helper-text">For automatic alignment, export every layer at the same canvas size and keep each head in its original canvas position. Images now auto-save in this browser too.</div>
+        <div class="upload-row">
+          <span>Background</span>
+          <span class="upload-status" id="status-bg">Default Studio</span>
+          <label>Upload PNG<input type="file" id="upload-bg" accept="image/*"></label>
+          <button class="remove-image" id="remove-bg" type="button">Remove</button>
+        </div>
+        <div class="upload-row">
+          <span>Base Body Layer (optional)</span>
+          <span class="upload-status" id="status-bodies">No base body</span>
+          <label>Upload PNG<input type="file" id="upload-bodies" accept="image/*"></label>
+          <button class="remove-image" id="remove-bodies" type="button">Remove</button>
+        </div>
+        <div class="section-title" style="margin-top:12px">Individual Bodies (up to 8)</div>
+        <div class="helper-text">Upload a separate full-canvas body PNG for each person. Each body follows its matching head. Uploading a Base Body disables these individual body uploads.</div>
+        <div id="bodyUploadsContainer" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="section-title" style="margin-top:14px">Layer Order</div>
+        <div class="helper-text">Higher items draw in front. Use the arrows to reorder body and head layers.</div>
+        <div id="layerOrderContainer" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Individual Head Cutouts</div>
+        <div id="headUploadsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: HEADS -->
+    <div class="tab-content" id="tab-heads">
+      <div class="section-card">
+        <div class="section-title">Select Character (Highlighted Red)</div>
+        <div class="num-grid" id="charSelectGrid"></div>
+        <label class="check-row"><input type="checkbox" id="chkShowPivots"> Show Big Pivot Handles (Top Layer)</label>
+        <label class="check-row"><input type="checkbox" id="chkRedHighlight"> Red Highlight on Selected Head</label>
+        <div class="helper-text">Drag a head anywhere on the canvas to move it. Drag its pivot dot to move the neck anchor. You can still tap every slider normally.</div>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="section-title" id="personSettingsTitle">Person 1 Settings</div>
+          <button class="btn" id="btnCopyAll" style="padding:4px 8px;font-size:11px;">Copy Motion to All</button>
+        </div>
+
+        <div id="headSlidersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+        <div class="row-split">
+          <button class="btn" id="btnCenterChar">Center This Head</button>
+          <button class="btn" id="btnResetChar">Reset Character</button>
+        </div>
+        <div class="mini-note">Tip: Select a person, then use Align Heads to match all head positions and pivots.</div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BODY & FEEL -->
+    <div class="tab-content" id="tab-body">
+      <div class="section-card">
+        <div class="section-title">Animation Feel (Physics Style)</div>
+        <select id="selPhysics">
+          <option value="elastic">Elastic Spring (Snappy overshoot &amp; settle)</option>
+          <option value="natural">Natural Bounce (Heavy drop, cushion rebound)</option>
+          <option value="smooth">Smooth Groove (Fluid &amp; relaxed wave)</option>
+          <option value="phonk">Heavy Phonk Slam (Hard down-hit, slow rise)</option>
+          <option value="sharp">Sharp Pop (Fast snap &amp; crisp hold)</option>
+        </select>
+        <div id="physicsSlidersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Individual Body Animation</div>
+        <div class="helper-text">Each person has independent body movement settings. Select a body below, or apply the selected body settings to everyone.</div>
+        <div class="row-split"><button class="btn" id="btnApplyBodyAll">Apply Selected Body Settings to All</button></div>
+        <div id="bodySlidersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: BEAT & FX -->
+    <div class="tab-content" id="tab-beat">
+      <div class="section-card">
+        <div class="section-title">Tempo &amp; Seamless Loop</div>
+        <div id="beatSlidersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+        <div class="helper-text" id="bpmSummaryText">At 112 BPM, the clean recording runs for 4.29s (exact 8 beats) so your video editor cuts into a seamless loop.</div>
+        <label class="check-row"><input type="checkbox" id="chkCountdown"> 3-Second Recording Countdown</label>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">Camera Shake &amp; Impact</div>
+        <div id="fxSlidersContainer" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </div>
+  </aside>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'headbop_studio_pro_v3';
+  const MAX_HISTORY = 50;
+
+  // Default Factory State
+  function createDefaultChar(index) {
+    const spreadX = [-140, 0, 140, -210, 210, -70, 70, 0];
+    return {
+      tilt: 11,
+      roll: 2,
+      drop: 15,
+      sway: 4,
+      pivotX: 50,
+      pivotY: 62,
+      offsetX: spreadX[index] || 0,
+      offsetY: 0,
+      scale: 100,
+      beatDelay: 0
+    };
+  }
+
+  function createDefaultState() {
+    return {
+      numCharacters: 3,
+      selectedChar: 0,
+      showPivots: true,
+      redHighlight: true,
+      physicsStyle: 'elastic',
+      hitSpeed: 0.24,
+      returnSpeed: 0.65,
+      elasticity: 35,
+      bodyBounce: 6,
+      bodySway: 8,
+      bodyRock: 1.5,
+      bodySquash: 2.5,
+      headLag: 0.08,
+      bpm: 112,
+      countdown: true,
+      outerMargin: 16,
+      camShake: 12,
+      zoomPunch: 3,
+      guides: false,
+      layerOrder: [...Array.from({length:8},(_,i)=>`body-${i}`), ...Array.from({length:8},(_,i)=>`head-${i}`)],
+      characters: Array.from({ length: 8 }, (_, i) => createDefaultChar(i)),
+      bodySettings: Array.from({ length: 8 }, () => ({bodyBounce:6,bodySway:8,bodyRock:1.5,bodySquash:2.5,headLag:0.08}))
+    };
+  }
+
+  // Persistence & Undo/Redo Stacks
+  let state = loadState();
+  let undoStack = [];
+  let redoStack = [];
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('headbop_studio_pro_v2');
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      return {
+        ...base,
+        ...parsed,
+        layerOrder: Array.isArray(parsed.layerOrder) ? parsed.layerOrder : base.layerOrder,
+        characters: Array.from({ length: 8 }, (_, i) => ({
+          ...createDefaultChar(i),
+          ...(parsed.characters && parsed.characters[i] ? parsed.characters[i] : {})
+        })),
+        bodySettings: Array.from({length:8},(_,i)=>({bodyBounce:6,bodySway:8,bodyRock:1.5,bodySquash:2.5,headLag:0.08,...((parsed.bodySettings&&parsed.bodySettings[i])||{})}))
+      };
+    } catch (e) {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const badge = document.getElementById('saveStatus');
+      badge.textContent = 'Saved to Browser';
+      clearTimeout(badge._t);
+      badge._t = setTimeout(() => { badge.textContent = 'Auto-Saved'; }, 1200);
+    } catch (e) {
+      console.warn('LocalStorage save failed:', e);
+    }
+  }
+
+  let pendingBeforeDrag = null;
+
+  function beginEdit() {
+    if (!pendingBeforeDrag) {
+      pendingBeforeDrag = clone(state);
+    }
+  }
+
+  function commitEdit(previousSnapshot = null) {
+    const prev = previousSnapshot || pendingBeforeDrag;
+    pendingBeforeDrag = null;
+    if (prev && JSON.stringify(prev) !== JSON.stringify(state)) {
+      undoStack.push(prev);
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack = [];
+    }
+    saveState();
+    updateHistoryUI();
+  }
+
+  function instantMutation(mutatorFn) {
+    const prev = clone(state);
+    mutatorFn(state);
+    commitEdit(prev);
+    syncAllUI();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return;
+    redoStack.push(clone(state));
+    state = undoStack.pop();
+    saveState();
+    updateHistoryUI();
+    syncAllUI();
+  }
+
+  function redo() {
+    if (redoStack.length === 0) return;
+    undoStack.push(clone(state));
+    state = redoStack.pop();
+    saveState();
+    updateHistoryUI();
+    syncAllUI();
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all settings, sliders, and character positions back to default?')) return;
+    const prev = clone(state);
+    state = createDefaultState();
+    undoStack.push(prev);
+    redoStack = [];
+    Object.keys(assets).forEach(k => {
+      if (k === 'heads') assets.heads = Array(8).fill(null);
+      else if (k === 'bodyParts') assets.bodyParts = Array(8).fill(null);
+      else assets[k] = null;
+    });
+    ['upload-bg','upload-bodies'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('status-bg').textContent = 'Default Studio';
+    document.getElementById('status-bodies').textContent = 'No base body';
+    document.getElementById('bodyUploadsContainer').innerHTML='';
+    document.getElementById('layerOrderContainer').innerHTML='';
+    canvas.width = 720; canvas.height = 720;
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('headbop_studio_pro_v2');
+    localStorage.removeItem('headbop_assets_v1');
+    updateHistoryUI();
+    syncAllUI();
+  }
+
+  function updateHistoryUI() {
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    document.getElementById('btnRedo').disabled = redoStack.length === 0;
+  }
+
+  // Image Assets (Runtime memory)
+  const assets = {
+    bg: null,
+    bodies: null,
+    bodyParts: Array(8).fill(null),
+    heads: Array(8).fill(null)
+  };
+
+  function imageBounds(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+      const x = c.getContext('2d', {willReadFrequently:true});
+      x.drawImage(img, 0, 0);
+      const d = x.getImageData(0,0,c.width,c.height).data;
+      let minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+      for(let y=0;y<c.height;y+=2) for(let xx=0;xx<c.width;xx+=2) {
+        if(d[(y*c.width+xx)*4+3] > 12) { minX=Math.min(minX,xx);minY=Math.min(minY,y);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,y); }
+      }
+      return maxX < 0 ? {x:0,y:0,w:c.width,h:c.height} : {x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+    } catch(e) { return {x:0,y:0,w:img.width,h:img.height}; }
+  }
+
+  function persistAsset(key, dataUrl, name) {
+    try {
+      const all = JSON.parse(localStorage.getItem('headbop_assets_v1') || '{}');
+      all[key] = {dataUrl, name}; localStorage.setItem('headbop_assets_v1', JSON.stringify(all));
+    } catch(e) { console.warn('Image is too large to auto-save; it will remain until this tab closes.', e); }
+  }
+  function restoreAssets() {
+    try {
+      const all = JSON.parse(localStorage.getItem('headbop_assets_v1') || '{}');
+      Object.entries(all).forEach(([key, item]) => {
+        const img = new Image();
+        img.onload = () => {
+          img._fileName=item.name || 'Restored image'; img._bounds=imageBounds(img);
+          if(key==='bg') { assets.bg=img; document.getElementById('status-bg').textContent=img._fileName; }
+          else if(key==='bodies') { assets.bodies=img; document.getElementById('status-bodies').textContent=img._fileName; }
+          else if(key.startsWith('body-')) { const i=Number(key.slice(5)); if(i>=0&&i<8){assets.bodyParts[i]=img;rebuildBodyUploadRows();} }
+          else if(key.startsWith('head-')) { const i=Number(key.slice(5)); if(i>=0&&i<8){assets.heads[i]=img;rebuildHeadUploadRows();} }
+        };
+        img.src=item.dataUrl;
+      });
+    } catch(e) { console.warn('Could not restore saved images',e); }
+  }
+  function handleImageUpload(file, callback, key) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        img._fileName=file.name; img._bounds=imageBounds(img);
+        persistAsset(key, e.target.result, file.name);
+        callback(img, file.name);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Slider Definitions
+  const headSliderDefs = [
+    { key: 'tilt', label: 'Downward Tilt Angle', min: -35, max: 35, step: 1, unit: '°' },
+    { key: 'roll', label: 'Side-to-Side Head Roll', min: -25, max: 25, step: 1, unit: '°' },
+    { key: 'drop', label: 'Head Bop Drop (Bounce)', min: -60, max: 60, step: 1, unit: ' px' },
+    { key: 'sway', label: 'Side Sway Follow-Through', min: -40, max: 40, step: 1, unit: ' px' },
+    { key: 'pivotX', label: 'Neck Pivot X', min: 0, max: 100, step: 1, unit: '%' },
+    { key: 'pivotY', label: 'Neck Pivot Y', min: 0, max: 100, step: 1, unit: '%' },
+    { key: 'offsetX', label: 'Offset X', min: -350, max: 350, step: 1, unit: ' px' },
+    { key: 'offsetY', label: 'Offset Y', min: -350, max: 350, step: 1, unit: ' px' },
+    { key: 'scale', label: 'Head Scale', min: 30, max: 200, step: 1, unit: '%' },
+    { key: 'beatDelay', label: 'Beat Delay', min: -0.5, max: 0.5, step: 0.05, unit: '' }
+  ];
+
+  const physicsSliderDefs = [
+    { key: 'hitSpeed', label: 'Hit Speed (Snap Down)', min: 0.05, max: 0.5, step: 0.01, unit: '' },
+    { key: 'returnSpeed', label: 'Return to Rest Speed', min: 0.1, max: 1.0, step: 0.05, unit: '' },
+    { key: 'elasticity', label: 'Elasticity / Secondary Rebound', min: 0, max: 100, step: 1, unit: '%' }
+  ];
+
+  const bodySliderDefs = [
+    { key: 'bodyBounce', label: 'Body Vertical Bounce', min: -40, max: 40, step: 1, unit: ' px' },
+    { key: 'bodySway', label: 'Body Side-to-Side Sway', min: -40, max: 40, step: 1, unit: ' px' },
+    { key: 'bodyRock', label: 'Body Rock / Lean Tilt', min: -10, max: 10, step: 0.5, unit: '°' },
+    { key: 'bodySquash', label: 'Body Squash & Stretch', min: 0, max: 15, step: 0.5, unit: '%' },
+    { key: 'headLag', label: 'Head Follow-Through Lag', min: 0, max: 0.3, step: 0.01, unit: '' }
+  ];
+
+  const beatSliderDefs = [
+    { key: 'bpm', label: 'Phonk Tempo (BPM)', min: 60, max: 200, step: 1, unit: ' BPM' },
+    { key: 'outerMargin', label: 'White Outer Margin', min: 0, max: 60, step: 2, unit: ' px' }
+  ];
+
+  const fxSliderDefs = [
+    { key: 'camShake', label: 'Camera Shake Intensity', min: 0, max: 40, step: 1, unit: ' px' },
+    { key: 'zoomPunch', label: 'Beat Zoom Punch', min: 0, max: 15, step: 0.5, unit: '%' }
+  ];
+
+  function buildSliderGroup(containerId, defs, getTargetObj) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    defs.forEach(def => {
+      const group = document.createElement('div');
+      group.className = 'control-group';
+
+      const header = document.createElement('div');
+      header.className = 'control-header';
+      const lbl = document.createElement('span');
+      lbl.textContent = def.label;
+      const valSpan = document.createElement('span');
+      valSpan.className = 'control-val';
+      valSpan.id = `val-${containerId}-${def.key}`;
+      header.append(lbl, valSpan);
+
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.id = `slider-${containerId}-${def.key}`;
+      input.min = def.min;
+      input.max = def.max;
+      input.step = def.step;
+
+      input.addEventListener('pointerdown', () => beginEdit());
+      input.addEventListener('input', () => {
+        beginEdit();
+        const target = getTargetObj();
+        target[def.key] = parseFloat(input.value);
+        valSpan.textContent = formatVal(target[def.key], def.unit);
+        updateTopBadges();
+      });
+      input.addEventListener('change', () => commitEdit());
+
+      group.append(header, input);
+      container.appendChild(group);
+    });
+  }
+
+  function formatVal(v, unit) {
+    return (Number.isInteger(v) ? v : v.toFixed(2).replace(/\.00$/, '')) + unit;
+  }
+
+  function buildNumberButtons(containerId, count, getActiveIdx, onSelect) {
+    const grid = document.getElementById(containerId);
+    grid.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn' + (getActiveIdx() === i ? ' active' : '');
+      btn.textContent = i + 1;
+      btn.addEventListener('click', () => onSelect(i));
+      grid.appendChild(btn);
+    }
+  }
+
+  function rebuildHeadUploadRows() {
+    const container = document.getElementById('headUploadsContainer');
+    container.innerHTML = '';
+    for (let i = 0; i < state.numCharacters; i++) {
+      const row = document.createElement('div');
+      row.className = 'upload-row';
+      const title = document.createElement('span');
+      title.textContent = `Person ${i + 1} Head`;
+      const status = document.createElement('span');
+      status.className = 'upload-status';
+      status.textContent = assets.heads[i] ? assets.heads[i]._fileName : 'Placeholder Head';
+      const label = document.createElement('label');
+      label.textContent = 'Upload PNG';
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.addEventListener('change', (e) => {
+        handleImageUpload(e.target.files[0], (img, name) => {
+          assets.heads[i] = img;
+          // Full-canvas PNGs already contain their own placement; don't add the old spread offsets.
+          state.characters[i].offsetX = 0;
+          state.characters[i].offsetY = 0;
+          saveState();
+          status.textContent = name;
+        }, `head-${i}`);
+      });
+      label.appendChild(inp);
+      const clear = document.createElement('button');
+      clear.className='remove-image'; clear.type='button'; clear.textContent='Remove';
+      clear.addEventListener('click', () => {
+        assets.heads[i]=null;
+        try { const all=JSON.parse(localStorage.getItem('headbop_assets_v1')||'{}'); delete all[`head-${i}`]; localStorage.setItem('headbop_assets_v1',JSON.stringify(all)); } catch(e){}
+        rebuildHeadUploadRows();
+      });
+      row.append(title, status, label, clear);
+      container.appendChild(row);
+    }
+  }
+
+  function rebuildBodyUploadRows() {
+    const container=document.getElementById('bodyUploadsContainer'); if(!container)return;
+    container.innerHTML='';
+    for(let i=0;i<state.numCharacters;i++){
+      const row=document.createElement('div');row.className='upload-row';
+      const title=document.createElement('span');title.textContent=`Person ${i+1} Body`;
+      const status=document.createElement('span');status.className='upload-status';status.textContent=assets.bodyParts[i]?assets.bodyParts[i]._fileName:'No body';
+      const label=document.createElement('label');label.textContent='Upload PNG';
+      const input=document.createElement('input');input.type='file';input.accept='image/*';
+      input.addEventListener('change',e=>handleImageUpload(e.target.files[0],(img,name)=>{assets.bodyParts[i]=img;status.textContent=name;},`body-${i}`));
+      label.appendChild(input);
+      const baseActive=!!assets.bodies; input.disabled=baseActive; label.style.opacity=baseActive?'.4':'1'; label.title=baseActive?'Remove Base Body to enable individual bodies':'';
+      const remove=document.createElement('button');remove.className='remove-image';remove.type='button';remove.textContent='Remove';
+      remove.disabled=baseActive; remove.style.opacity=baseActive?'.4':'1';
+      remove.addEventListener('click',()=>{if(assets.bodies)return;assets.bodyParts[i]=null;input.value='';status.textContent='No body';try{const a=JSON.parse(localStorage.getItem('headbop_assets_v1')||'{}');delete a[`body-${i}`];localStorage.setItem('headbop_assets_v1',JSON.stringify(a));}catch(e){}});
+      row.append(title,status,label,remove);container.appendChild(row);
+    }
+  }
+  function rebuildLayerOrderUI(){
+    const container=document.getElementById('layerOrderContainer');if(!container)return;container.innerHTML='';
+    const order=state.layerOrder||[];
+    order.forEach((key,index)=>{
+      const [kind,n]=key.split('-');const i=Number(n);if(i>=state.numCharacters)return;
+      const row=document.createElement('div');row.className='upload-row';
+      const name=document.createElement('span');name.textContent=`${kind==='head'?'Head':'Body'} ${i+1}`;
+      const up=document.createElement('button');up.className='btn';up.textContent='↑';up.disabled=index===order.length-1;
+      up.addEventListener('click',()=>moveLayer(index,1));
+      const down=document.createElement('button');down.className='btn';down.textContent='↓';down.disabled=index===0;
+      down.addEventListener('click',()=>moveLayer(index,-1));
+      row.append(name,up,down);container.appendChild(row);
+    });
+  }
+  function moveLayer(index,delta){instantMutation(s=>{const a=s.layerOrder||[];const j=index+delta;if(j<0||j>=a.length)return;[a[index],a[j]]=[a[j],a[index]];});}
+
+  function updateTopBadges() {
+    const loopSec = (8 * 60) / state.bpm;
+    document.getElementById('badge-people').textContent = `${state.numCharacters} ${state.numCharacters === 1 ? 'Person' : 'People'}`;
+    document.getElementById('badge-bpm').textContent = `${state.bpm} BPM`;
+    document.getElementById('badge-loop').textContent = `${loopSec.toFixed(2)}s Loop (8 Beats)`;
+    document.getElementById('bpmSummaryText').innerHTML =
+      `At <strong>${state.bpm} BPM</strong>, the clean recording runs for <strong>${loopSec.toFixed(2)}s</strong> (exact 8 beats) so your video editor cuts into a seamless loop.`;
+  }
+
+  function syncSliders(containerId, defs, targetObj) {
+    defs.forEach(def => {
+      const slider = document.getElementById(`slider-${containerId}-${def.key}`);
+      const valSpan = document.getElementById(`val-${containerId}-${def.key}`);
+      if (slider && valSpan) {
+        slider.value = targetObj[def.key];
+        valSpan.textContent = formatVal(targetObj[def.key], def.unit);
+      }
+    });
+  }
+
+  function buildIndividualBodyControls(){
+    const container=document.getElementById('bodySlidersContainer'); if(!container)return;
+    container.innerHTML='';
+    for(let i=0;i<state.numCharacters;i++){
+      const card=document.createElement('div');card.className='section-card';card.style.margin='0';
+      const heading=document.createElement('div');heading.className='section-title';heading.textContent=`Body ${i+1} Animation`;
+      const controls=document.createElement('div');controls.style.cssText='display:flex;flex-direction:column;gap:12px';
+      bodySliderDefs.forEach(def=>{
+        const group=document.createElement('div');group.className='control-group';
+        const header=document.createElement('div');header.className='control-header';
+        const label=document.createElement('span');label.textContent=def.label;
+        const value=document.createElement('span');value.className='control-val';value.textContent=formatVal(state.bodySettings[i][def.key],def.unit);
+        header.append(label,value);
+        const input=document.createElement('input');input.type='range';input.min=def.min;input.max=def.max;input.step=def.step;input.value=state.bodySettings[i][def.key];
+        input.addEventListener('pointerdown',()=>beginEdit());
+        input.addEventListener('input',()=>{beginEdit();state.bodySettings[i][def.key]=parseFloat(input.value);value.textContent=formatVal(state.bodySettings[i][def.key],def.unit);});
+        input.addEventListener('change',()=>commitEdit());
+        group.append(header,input);controls.append(group);
+      });
+      card.append(heading,controls);container.append(card);
+    }
+  }
+
+  function syncAllUI() {
+    if (state.selectedChar >= state.numCharacters) {
+      state.selectedChar = 0;
+    }
+
+    buildNumberButtons('charCountGrid', 8, () => state.numCharacters - 1, (idx) => {
+      instantMutation(s => {
+        s.numCharacters = idx + 1;
+        if (s.selectedChar >= s.numCharacters) s.selectedChar = 0;
+      });
+    });
+
+    buildNumberButtons('charSelectGrid', state.numCharacters, () => state.selectedChar, (idx) => {
+      instantMutation(s => { s.selectedChar = idx; });
+    });
+
+    rebuildHeadUploadRows();
+
+    document.getElementById('chkShowPivots').checked = state.showPivots;
+    document.getElementById('btnToggleGuides').textContent = `Guides: ${state.guides?'On':'Off'}`;
+    document.getElementById('chkRedHighlight').checked = state.redHighlight;
+    document.getElementById('chkCountdown').checked = state.countdown;
+    document.getElementById('selPhysics').value = state.physicsStyle;
+    document.getElementById('personSettingsTitle').textContent = `Person ${state.selectedChar + 1} Settings`;
+
+    const activeChar = state.characters[state.selectedChar];
+    syncSliders('headSlidersContainer', headSliderDefs, activeChar);
+    syncSliders('physicsSlidersContainer', physicsSliderDefs, state);
+    buildIndividualBodyControls();
+    syncSliders('beatSlidersContainer', beatSliderDefs, state);
+    syncSliders('fxSlidersContainer', fxSliderDefs, state);
+    updateTopBadges();
+    rebuildBodyUploadRows();
+    rebuildLayerOrderUI();
+  }
+
+  // Initialize Controls
+  buildSliderGroup('headSlidersContainer', headSliderDefs, () => state.characters[state.selectedChar]);
+  buildSliderGroup('physicsSlidersContainer', physicsSliderDefs, () => state);
+  // Body controls are built per character by buildIndividualBodyControls().
+  buildSliderGroup('beatSlidersContainer', beatSliderDefs, () => state);
+  buildSliderGroup('fxSlidersContainer', fxSliderDefs, () => state);
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Checkboxes & Selects
+  document.getElementById('chkShowPivots').addEventListener('change', (e) => {
+    instantMutation(s => { s.showPivots = e.target.checked; });
+  });
+  document.getElementById('chkRedHighlight').addEventListener('change', (e) => {
+    instantMutation(s => { s.redHighlight = e.target.checked; });
+  });
+  document.getElementById('chkCountdown').addEventListener('change', (e) => {
+    instantMutation(s => { s.countdown = e.target.checked; });
+  });
+  document.getElementById('selPhysics').addEventListener('change', (e) => {
+    instantMutation(s => { s.physicsStyle = e.target.value; });
+  });
+
+  // Copy Motion & Reset Single Character
+  document.getElementById('btnCopyAll').addEventListener('click', () => {
+    instantMutation(s => {
+      const src = s.characters[s.selectedChar];
+      for (let i = 0; i < 8; i++) {
+        if (i === s.selectedChar) continue;
+        s.characters[i].tilt = src.tilt;
+        s.characters[i].roll = src.roll;
+        s.characters[i].drop = src.drop;
+        s.characters[i].sway = src.sway;
+        s.characters[i].scale = src.scale;
+        s.characters[i].beatDelay = src.beatDelay;
+      }
+    });
+  });
+
+  document.getElementById('btnResetChar').addEventListener('click', () => {
+    instantMutation(s => {
+      s.characters[s.selectedChar] = createDefaultChar(s.selectedChar);
+    });
+  });
+
+  document.getElementById('btnApplyBodyAll').addEventListener('click',()=>instantMutation(s=>{
+    const source={...s.bodySettings[s.selectedChar]};
+    s.bodySettings=s.bodySettings.map(()=>({...source}));
+  }));
+
+  // Base Uploads
+  document.getElementById('upload-bg').addEventListener('change', (e) => {
+    handleImageUpload(e.target.files[0], (img, name) => {
+      assets.bg = img;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      document.getElementById('status-bg').textContent = name;
+    }, 'bg');
+  });
+
+  document.getElementById('upload-bodies').addEventListener('change', (e) => {
+    handleImageUpload(e.target.files[0], (img, name) => {
+      assets.bodies = img;
+      rebuildBodyUploadRows();
+      if (!assets.bg) {
+        canvas.width = img.width;
+        canvas.height = img.height;
+      }
+      document.getElementById('status-bodies').textContent = name;
+    }, 'bodies');
+  });
+
+  // Quick layout tools
+  document.getElementById('btnFit').addEventListener('click',()=>instantMutation(s=>{
+    s.characters.forEach((c,i)=>{c.offsetX=([-140,0,140,-210,210,-70,70,0][i]||0);c.offsetY=0;});
+  }));
+  document.getElementById('btnAlign').addEventListener('click',()=>instantMutation(s=>{
+    // Same-size full-canvas PNGs should retain their original shared canvas positions.
+    s.characters.forEach(c=>{c.offsetX=0;c.offsetY=0;c.pivotX=50;c.pivotY=62;c.scale=100;});
+  }));
+  document.getElementById('btnDistribute').addEventListener('click',()=>instantMutation(s=>{
+    const n=s.numCharacters, gap=Math.min(150,560/Math.max(1,n-1));
+    s.characters.forEach((c,i)=>{if(i<n)c.offsetX=Math.round((i-(n-1)/2)*gap);});
+  }));
+  document.getElementById('btnToggleGuides').addEventListener('click',()=>{
+    instantMutation(s=>{s.guides=!s.guides;});
+    document.getElementById('btnToggleGuides').textContent=`Guides: ${state.guides?'On':'Off'}`;
+  });
+  document.getElementById('btnCenterChar').addEventListener('click',()=>instantMutation(s=>{
+    const c=s.characters[s.selectedChar];c.offsetX=0;c.offsetY=0;
+  }));
+
+  document.getElementById('remove-bg').addEventListener('click',()=>{
+    assets.bg=null;document.getElementById('upload-bg').value='';document.getElementById('status-bg').textContent='Default Studio';
+    try{const a=JSON.parse(localStorage.getItem('headbop_assets_v1')||'{}');delete a.bg;localStorage.setItem('headbop_assets_v1',JSON.stringify(a));}catch(e){}
+  });
+  document.getElementById('remove-bodies').addEventListener('click',()=>{
+    assets.bodies=null;document.getElementById('upload-bodies').value='';document.getElementById('status-bodies').textContent='No base body';rebuildBodyUploadRows();
+    try{const a=JSON.parse(localStorage.getItem('headbop_assets_v1')||'{}');delete a.bodies;localStorage.setItem('headbop_assets_v1',JSON.stringify(a));}catch(e){}
+  });
+
+  // History Toolbar & Shortcuts
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnReset').addEventListener('click', resetAll);
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      e.shiftKey ? redo() : undo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  // Canvas Animation & Interactive Dragging
+  const canvas = document.getElementById('studioCanvas');
+  const ctx = canvas.getContext('2d');
+  let isPlaying = true;
+  let isRecording = false;
+  let startTime = performance.now();
+  let pivotScreenCoords = [];
+  let pivotWorldCoords = [];
+  let draggingCharIdx = -1;
+  let dragOffset = { x: 0, y: 0 };
+
+  document.getElementById('btnTogglePlay').addEventListener('click', (e) => {
+    isPlaying = !isPlaying;
+    e.target.textContent = isPlaying ? 'Pause Loop' : 'Play Loop';
+  });
+
+  // Canvas selection and dragging (works on touchscreens as well as desktop)
+  let lastCamera = {zoom:1, shakeX:0, shakeY:0};
+  let dragMode = '';
+  let dragStart = null;
+  let pivotDragOrigin = null;
+  function getCanvasMousePos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {x:(e.clientX-rect.left)*canvas.width/rect.width, y:(e.clientY-rect.top)*canvas.height/rect.height};
+  }
+  function screenToWorld(pos) {
+    const w=canvas.width,h=canvas.height,z=lastCamera.zoom||1;
+    return {x:(pos.x-w/2-lastCamera.shakeX)/z+w/2, y:(pos.y-h/2-lastCamera.shakeY)/z+h/2};
+  }
+  function worldToScreen(p) {
+    const w=canvas.width,h=canvas.height,z=lastCamera.zoom||1;
+    return {x:(p.x-w/2)*z+w/2+lastCamera.shakeX,y:(p.y-h/2)*z+h/2+lastCamera.shakeY};
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    const pos=getCanvasMousePos(e);
+    let hit=-1, mode='';
+    // Pivot dots get priority, even if their visibility toggle is off.
+    for(let i=pivotScreenCoords.length-1;i>=0;i--){
+      const p=pivotScreenCoords[i]; if(!p)continue;
+      if(Math.hypot(pos.x-p.x,pos.y-p.y)<=26){hit=i;mode='pivot';break;}
+    }
+    if(hit<0){
+      const world=screenToWorld(pos);
+      for(let i=state.numCharacters-1;i>=0;i--){
+        const c=state.characters[i], p=pivotWorldCoords[i]; if(!p)continue;
+        const b=(assets.heads[i]&&assets.heads[i]._bounds)||{x:-65,y:-80,w:130,h:160};
+        const sx=(assets.heads[i] ? canvas.width/(assets.heads[i].naturalWidth||assets.heads[i].width) : 1)*(c.scale/100);
+        const sy=(assets.heads[i] ? canvas.height/(assets.heads[i].naturalHeight||assets.heads[i].height) : 1)*(c.scale/100);
+        const left=assets.heads[i] ? p.x-((c.pivotX/100)*canvas.width)+b.x*sx : p.x+b.x*sx;
+        const top=assets.heads[i] ? p.y-((c.pivotY/100)*canvas.height)+b.y*sy : p.y+b.y*sy;
+        if(world.x>=left-18&&world.x<=left+b.w*sx+18&&world.y>=top-18&&world.y<=top+b.h*sy+18){hit=i;mode='head';break;}
+      }
+    }
+    if(hit<0)return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    beginEdit(); draggingCharIdx=hit; dragMode=mode; state.selectedChar=hit;
+    const posWorld=screenToWorld(pos);
+    const p=pivotWorldCoords[hit];
+    dragStart={x:posWorld.x-p.x,y:posWorld.y-p.y};
+    pivotDragOrigin = mode === 'pivot' ? {x:p.x,y:p.y,pivotX:state.characters[hit].pivotX,pivotY:state.characters[hit].pivotY} : null;
+    syncAllUI();
+  });
+  canvas.addEventListener('pointermove',(e)=>{
+    if(draggingCharIdx===-1)return;
+    const pos=screenToWorld(getCanvasMousePos(e));
+    const c=state.characters[draggingCharIdx];
+    const targetX=pos.x-dragStart.x, targetY=pos.y-dragStart.y;
+    if (dragMode === 'pivot' && pivotDragOrigin) {
+      // Move only the rotation/neck anchor. The image stays visually in place because
+      // changing the draw origin shifts the image by the opposite amount.
+      c.pivotX = Math.max(0, Math.min(100, pivotDragOrigin.pivotX + (targetX-pivotDragOrigin.x)/canvas.width*100));
+      c.pivotY = Math.max(0, Math.min(100, pivotDragOrigin.pivotY + (targetY-pivotDragOrigin.y)/canvas.height*100));
+    } else {
+      const centerX=canvas.width/2, centerY=canvas.height*0.48;
+      c.offsetX=Math.round(targetX-centerX); c.offsetY=Math.round(targetY-centerY);
+    }
+    syncSliders('headSlidersContainer',headSliderDefs,c);
+  });
+  function finishDrag(){
+    if(draggingCharIdx!==-1){draggingCharIdx=-1;dragMode='';dragStart=null;pivotDragOrigin=null;commitEdit();syncAllUI();}
+  }
+  canvas.addEventListener('pointerup',finishDrag);
+  canvas.addEventListener('pointercancel',finishDrag);
+
+  // Physics Curve Calculator
+  function computeBeatImpulse(phase) {
+    // phase in [0, 1)
+    const hit = Math.max(0.05, state.hitSpeed);
+    const rec = Math.max(0.1, state.returnSpeed);
+    const elas = state.elasticity / 100;
+
+    if (state.physicsStyle === 'smooth') {
+      return 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+    }
+
+    let val = 0;
+    if (phase < hit) {
+      const t = phase / hit;
+      val = state.physicsStyle === 'phonk' ? Math.pow(t, 0.5) : t * t;
+    } else {
+      const t = (phase - hit) / (1 - hit);
+      const decay = Math.exp(-t * (2.5 + rec * 5));
+      const bounce = elas > 0 ? Math.cos(t * Math.PI * (2 + elas * 3)) * elas * 0.35 : 0;
+      val = Math.max(-0.25, decay * (1 + bounce));
+    }
+    return val;
+  }
+
+  function renderFrame(now) {
+    const elapsed = isPlaying ? (now - startTime) / 1000 : 0;
+    const beatsPerSec = state.bpm / 60;
+    const rawBeat = elapsed * beatsPerSec;
+    const beatPhase = rawBeat % 1;
+    const halfBeatPhase = (rawBeat * 0.5) % 1;
+
+    const impulse = computeBeatImpulse(beatPhase);
+    const halfSway = Math.sin(halfBeatPhase * Math.PI * 2);
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const margin = state.outerMargin;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer White Margin Frame
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(margin, margin, w - margin * 2, h - margin * 2);
+    ctx.clip();
+
+    // Camera Shake & Beat Zoom Punch
+    const zoom = 1 + (state.zoomPunch / 100) * impulse;
+    const shakeX = (Math.sin(now * 0.09) * state.camShake) * impulse;
+    const shakeY = (Math.cos(now * 0.11) * state.camShake) * impulse;
+    lastCamera = {zoom, shakeX, shakeY};
+
+    ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w / 2, -h / 2);
+
+    // 1. Background Layer
+    if (assets.bg) {
+      ctx.drawImage(assets.bg, 0, 0, w, h);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#1e222d');
+      grad.addColorStop(1, '#12141c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 40) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+    }
+
+    if(state.guides){
+      ctx.save();ctx.strokeStyle='rgba(59,130,246,.45)';ctx.lineWidth=1;ctx.setLineDash([8,7]);
+      ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h*.48);ctx.lineTo(w,h*.48);ctx.stroke();ctx.restore();
+    }
+
+    // Each person has an independent body transform. Their matching head uses
+    // the exact same transform so the two layers remain attached while animating.
+    const bodyAnchor={x:w/2,y:h*0.85};
+    function bodyMotion(i){
+      const bs=state.bodySettings[i]||state;
+      const personImpulse=computeBeatImpulse((((rawBeat-bs.headLag-state.characters[i].beatDelay)%1)+1)%1);
+      const x=Math.sin(halfBeatPhase*Math.PI*2)*bs.bodySway;
+      const y=personImpulse*bs.bodyBounce;
+      const angle=(Math.sin(halfBeatPhase*Math.PI*2)*bs.bodyRock*Math.PI)/180;
+      const squash=(bs.bodySquash/100)*personImpulse;
+      return {bs,impulse:personImpulse,x,y,angle,squash};
+    }
+    function applyBodyTransform(i){
+      const m=bodyMotion(i);
+      ctx.translate(bodyAnchor.x+m.x,bodyAnchor.y+m.y);ctx.rotate(m.angle);ctx.scale(1+m.squash,1-m.squash);ctx.translate(-bodyAnchor.x,-bodyAnchor.y);
+      return m;
+    }
+    function bodyPoint(i,x,y){
+      const m=bodyMotion(i),dx=x-bodyAnchor.x,dy=y-bodyAnchor.y;
+      const xx=dx*(1+m.squash),yy=dy*(1-m.squash);
+      return {x:bodyAnchor.x+m.x+xx*Math.cos(m.angle)-yy*Math.sin(m.angle),y:bodyAnchor.y+m.y+xx*Math.sin(m.angle)+yy*Math.cos(m.angle)};
+    }
+    function drawBody(i){
+      if(assets.bodies){if(i===0){ctx.save();applyBodyTransform(0);ctx.drawImage(assets.bodies,0,0,w,h);ctx.restore();}return;}
+      ctx.save();applyBodyTransform(i);
+      if(assets.bodyParts[i])ctx.drawImage(assets.bodyParts[i],0,0,w,h);
+      ctx.restore();
+    }
+    function drawHead(i){
+      if(!assets.heads[i]) return; // Start with a genuinely empty canvas: no placeholder heads.
+      const c=state.characters[i];
+      const bodyCfg=state.bodySettings[i]||state;
+      const delayedPhase=(((rawBeat-bodyCfg.headLag-c.beatDelay)%1)+1)%1;
+      const headImpulse=computeBeatImpulse(delayedPhase);
+      const full=true;
+      const pivotOffsetX=full?(c.pivotX/100)*w:(c.pivotX/100)*130;
+      const pivotOffsetY=full?(c.pivotY/100)*h:(c.pivotY/100)*160;
+      const baseX=(full?pivotOffsetX:w/2+pivotOffsetX)+c.offsetX;
+      const baseY=(full?pivotOffsetY:h*.48+pivotOffsetY)+c.offsetY+headImpulse*c.drop;
+      const swayX=halfSway*c.sway;
+      const tiltRad=(headImpulse*c.tilt*Math.PI)/180;
+      const rollRad=(halfSway*c.roll*Math.PI)/180;
+      const scale=c.scale/100;
+      const pivot=bodyPoint(i,baseX+swayX,baseY);
+      pivotWorldCoords[i]={x:pivot.x,y:pivot.y};pivotScreenCoords[i]=worldToScreen(pivot);
+      ctx.save();applyBodyTransform(i);ctx.translate(baseX+swayX,baseY);ctx.rotate(tiltRad+rollRad);ctx.scale(scale,scale);
+      const headImg=assets.heads[i];
+      if(headImg){ctx.drawImage(headImg,-(c.pivotX/100)*w,-(c.pivotY/100)*h,w,h);}
+      else { /* Empty by default: no starter head artwork. */ }
+      if(!isRecording&&state.redHighlight&&i===state.selectedChar){
+        ctx.strokeStyle='rgba(255,59,92,.85)';ctx.lineWidth=3;
+        const b=(headImg&&headImg._bounds)||{x:-65,y:-80,w:130,h:160};
+        const bw=headImg?w/(headImg.naturalWidth||headImg.width):1,bh=headImg?h/(headImg.naturalHeight||headImg.height):1;
+        if(headImg)ctx.strokeRect(-(c.pivotX/100)*w+b.x*bw,-(c.pivotY/100)*h+b.y*bh,b.w*bw,b.h*bh);else ctx.strokeRect(-65,-80,130,160);
+      }
+      ctx.restore();
+    }
+    // Background remains behind every layer; body/head ordering is editable.
+    ctx.save();ctx.translate(bodyAnchor.x+bodyX,bodyAnchor.y+bodyY);ctx.rotate(bodyTiltRad);ctx.scale(1+squash,1-squash);ctx.translate(-bodyAnchor.x,-bodyAnchor.y);
+    pivotScreenCoords=[];pivotWorldCoords=[];
+    const defaultOrder=[...Array.from({length:8},(_,i)=>`body-${i}`),...Array.from({length:8},(_,i)=>`head-${i}`)];
+    const layerOrder=(state.layerOrder||defaultOrder).filter(k=>{const i=Number(k.split('-')[1]);return i<state.numCharacters;});
+    defaultOrder.forEach(k=>{if(!layerOrder.includes(k))layerOrder.push(k);});
+    for(const key of layerOrder){const [kind,n]=key.split('-');const i=Number(n);if(i>=state.numCharacters)continue;if(kind==='body')drawBody(i);else if(kind==='head')drawHead(i);}
+    ctx.restore();
+
+    // 4. Big Red Pivot Handles (Hidden during Clean Loop Recording)
+    if (!isRecording && state.showPivots) {
+      for (let i = 0; i < state.numCharacters; i++) {
+        const p = pivotScreenCoords[i];
+        if (!p || !assets.heads[i]) continue;
+        const isSelected = i === state.selectedChar;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isSelected ? 14 : 9, 0, Math.PI * 2);
+        ctx.fillStyle = isSelected ? 'rgba(255, 59, 92, 0.9)' : 'rgba(255, 255, 255, 0.65)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = isSelected ? '#fff' : '#111';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(i + 1, p.x, p.y);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+    requestAnimationFrame(renderFrame);
+  }
+
+  // Clean 8-Beat Loop Recording (MediaRecorder)
+  document.getElementById('btnRecord').addEventListener('click', async () => {
+    if (isRecording) return;
+    const btn = document.getElementById('btnRecord');
+    const overlay = document.getElementById('countdownOverlay');
+
+    if (state.countdown) {
+      overlay.style.display = 'flex';
+      for (let s = 3; s >= 1; s--) {
+        overlay.textContent = s;
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      overlay.style.display = 'none';
+    }
+
+    isRecording = true;
+    isPlaying = true;
+    startTime = performance.now();
+    const durationMs = ((8 * 60) / state.bpm) * 1000;
+    btn.textContent = `Recording ${(durationMs / 1000).toFixed(2)}s...`;
+    btn.disabled = true;
+
+    try {
+      const stream = canvas.captureStream(60);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `headbop_${state.bpm}bpm_8beat_loop.webm`;
+        a.click();
+        URL.revokeObjectURL(url);
+        isRecording = false;
+        btn.disabled = false;
+        btn.textContent = 'Start Clean Loop (3s Delay)';
+      };
+      recorder.start();
+      setTimeout(() => recorder.stop(), durationMs);
+    } catch (err) {
+      alert('Video recording is not supported in this browser context.');
+      isRecording = false;
+      btn.disabled = false;
+      btn.textContent = 'Start Clean Loop (3s Delay)';
+    }
+  });
+
+  // Boot App
+  syncAllUI();
+  updateHistoryUI();
+  rebuildBodyUploadRows();
+  rebuildLayerOrderUI();
+  restoreAssets();
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
